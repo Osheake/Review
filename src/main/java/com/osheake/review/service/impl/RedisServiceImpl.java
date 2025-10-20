@@ -32,6 +32,7 @@ public class RedisServiceImpl implements RedisService {
             String key = REVIEW_KEY_PREFIX + review.getId();
             //键key、值review、过期时间CACHE_EXPIRE_TIME、时间单位TimeUnit.SECONDS(国际标准单位)
             redisTemplate.opsForValue().set(key, review, CACHE_EXPIRE_TIME, TimeUnit.SECONDS);
+
         } catch (Exception e) {
             log.error("缓存审核信息失败", e);
         }

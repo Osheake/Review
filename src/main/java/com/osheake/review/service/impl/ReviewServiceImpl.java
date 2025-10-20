@@ -37,7 +37,7 @@ public class ReviewServiceImpl extends ServiceImpl<ReviewMapper, Review> impleme
         boolean lockAcquired = redisService.acquireLock(id);
         if (!lockAcquired) {
             // 获取锁失败，直接查询数据库
-            log.info("获取锁失败，直接查询数据库, id: {}", id);
+            log.warn("获取锁失败，直接查询数据库, id: {}", id);
             return this.getById(id);
         }
 
@@ -55,6 +55,8 @@ public class ReviewServiceImpl extends ServiceImpl<ReviewMapper, Review> impleme
                 CompletableFuture.runAsync(() -> {
                     redisService.cacheReview(review);
                 });
+            }else{
+                log.warn("未找到审核信息, id: {}", id);
             }
             return review;
         } finally {
@@ -74,6 +76,8 @@ public class ReviewServiceImpl extends ServiceImpl<ReviewMapper, Review> impleme
             CompletableFuture.runAsync(() -> {
                 redisService.cacheReview(review);
             });
+        }else {
+            log.warn("保存审核信息失败, id: {}", review.getId());
         }
         return result;
     }
@@ -83,9 +87,25 @@ public class ReviewServiceImpl extends ServiceImpl<ReviewMapper, Review> impleme
      */
     @Override
     public boolean updateWithCache(Review review) {
-        boolean lockAcquired = redisService.acquireLock(review.getId());
-        if(!lockAcquired){
-            throw new RuntimeException("系统繁忙，请稍后重试！");
+        boolean lockAcquired = false;
+        long startTime = System.currentTimeMillis();
+        long timeout = 2000; // 2秒超时
+        // 循环等待获取锁，但设置超时限制
+        while (System.currentTimeMillis() - startTime < timeout) {
+            lockAcquired = redisService.acquireLock(review.getId());
+            if (lockAcquired) {
+                break;
+            }
+            try {
+                Thread.sleep(100); // 等待100毫秒后重试
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new RuntimeException("更新过程--获取锁过程中线程被中断");
+            }
+        }
+        if (!lockAcquired) {
+            log.warn("更新审核获取锁失败, id: {}", review.getId());
+            return false;
         }
         try {
             boolean result = this.updateById(review);
@@ -107,9 +127,25 @@ public class ReviewServiceImpl extends ServiceImpl<ReviewMapper, Review> impleme
     @Override
     public boolean removeWithCache(Long id) {
 
-        boolean lockAcquired = redisService.acquireLock(id);
-        if(!lockAcquired){
-            throw new RuntimeException("系统繁忙，请稍后重试！");
+        boolean lockAcquired = false;
+        long startTime = System.currentTimeMillis();
+        long timeout = 2000; // 2秒超时
+        // 循环等待获取锁，但设置超时限制
+        while (System.currentTimeMillis() - startTime < timeout) {
+            lockAcquired = redisService.acquireLock(id);
+            if (lockAcquired) {
+                break;
+            }
+            try {
+                Thread.sleep(100); // 等待100毫秒后重试
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new RuntimeException("删除过程--获取锁过程中线程被中断");
+            }
+        }
+        if (!lockAcquired) {
+            log.warn("删除审核获取锁失败, id: {}",id);
+            return false;
         }
         try {
             boolean result = this.removeById(id);
