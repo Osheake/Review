@@ -2,8 +2,10 @@ package com.osheake.review.controller;
 
 import com.aliyun.oss.AliyunOSSDelete;
 import com.aliyun.oss.AliyunOSSOperator;
+import com.osheake.review.RabbitMQ.ReviewMessage;
 import com.osheake.review.config.CustomZIP;
 import org.apache.ibatis.annotations.Delete;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -29,19 +31,21 @@ public class ImageController {
      * @param file 图片文件
      * @return 图片访问地址
      */
-    @GetMapping("/upload")
+    @PostMapping("/upload") // 建议上传使用PostMapping
     public String upload(@RequestParam("file") MultipartFile file) {
         try {
-            // 直接获取文件字节数据，不进行压缩
             byte[] fileContent = file.getBytes();
-
-            // 直接上传原始文件
             return aliyunOSSOperator.upload(fileContent, file.getOriginalFilename());
         } catch (Exception e) {
             return "上传失败: " + e.getMessage();
         }
     }
 
+    /**
+     * 删除图片
+     * @param fileName 图片文件名
+     * return 删除结果
+     */
     @DeleteMapping("/delete")
     public String delete(@RequestParam("file") String fileName) {
         try {

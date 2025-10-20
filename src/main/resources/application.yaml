@@ -9,8 +9,32 @@ spring:
   data:
     redis:
       port: 6379
-      host: localhost
+      host: 192.168.50.129
       password: Ty917510
+  # RabbitMQ 配置
+  rabbitmq:
+    host: 192.168.50.129
+    port: 5672
+    username: Osheake
+    password: Ty917510
+    virtual-host: /
+  #rabbitmq监听相关配置
+    listener:
+      simple:
+        concurrency: 10           # 增加消费者数量，快速接收消息
+        max-concurrency: 20
+        prefetch: 5               # 减少预取数量，避免消息积压在单个消费者
+        acknowledge-mode: auto
+
+  # Spring 异步任务配置(当前配置由@EnableAsync识别并创建线程池，ThreadPoolTaskExecutor)
+  task:
+    execution:
+      pool:
+        core-size: 5        # 核心线程数
+        max-size: 20        # 最大线程数
+        queue-capacity: 100 # 队列容量
+        keep-alive: 60s            # 空闲线程存活时间
+      thread-name-prefix: review-async-  # 线程名前缀
 
 mybatis-plus:
   configuration:
@@ -45,3 +69,4 @@ aliyun:
     bucketName: datatest-01
     region: cn-beijing
     path: Review/
+
